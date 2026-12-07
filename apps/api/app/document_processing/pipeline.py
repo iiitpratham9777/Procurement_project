@@ -28,9 +28,9 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def _pick_parser(mime: str) -> Parser | None:
-    for p in PARSERS:
-        if mime in p.mime_types:
-            return p
+    for parser in PARSERS:
+        if mime in parser.mime_types:
+            return parser
     return None
 
 
@@ -80,7 +80,7 @@ async def ingest_document(
     assert parser is not None
     try:
         parsed = parser.parse(data)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         doc.parse_status = "failed"
         await db.flush()
         log.warning("doc.parse.failed", doc_id=str(doc.id), error=str(exc))
@@ -93,14 +93,16 @@ async def ingest_document(
 
     doc.extracted_text_hash = hashlib.sha256(parsed.full_text.encode()).hexdigest()
 
-    for c in chunk_pages(parsed):
-        db.add(DocumentChunk(
-            organization_id=ctx.organization_id,
-            document_id=doc.id,
-            chunk_index=c.index,
-            page=c.page,
-            content=c.text,
-        ))
+    for chunk in chunk_pages(parsed):
+        db.add(
+            DocumentChunk(
+                organization_id=ctx.organization_id,
+                document_id=doc.id,
+                chunk_index=chunk.index,
+                page=chunk.page,
+                content=chunk.text,
+            )
+        )
     doc.parse_status = "parsed"
     await db.flush()
     return doc

@@ -24,7 +24,11 @@ async def ready(response: Response) -> dict:
         async with _engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         checks["postgres"] = "ok"
-    except Exception:  # noqa: BLE001
+    except Exception:
         checks["postgres"] = "error"
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return {"status": "ok" if all(v == "ok" for v in checks.values()) else "degraded", "checks": checks}
+
+    return {
+        "status": "ok" if all(value == "ok" for value in checks.values()) else "degraded",
+        "checks": checks,
+    }

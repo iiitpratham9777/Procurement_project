@@ -9,11 +9,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
 from app import __version__
-from app.core.config import get_settings
-from app.core.logging import configure_logging, get_logger
-from app.core.health import router as health_router
-from app.core.errors import app_error_handler
-from app.core.exceptions import AppError
 from app.api.v1 import (
     ai_observability as obs_r,
     approvals as ap_r,
@@ -24,6 +19,11 @@ from app.api.v1 import (
     suppliers as sup_r,
     workflows as wf_r,
 )
+from app.core.config import get_settings
+from app.core.errors import app_error_handler
+from app.core.exceptions import AppError
+from app.core.health import router as health_router
+from app.core.logging import configure_logging, get_logger
 
 
 settings = get_settings()
@@ -62,11 +62,17 @@ async def request_context(request: Request, call_next):
     start = time.perf_counter()
     try:
         response = await call_next(request)
-    except Exception as exc:  # noqa: BLE001 - top-level guard
+    except Exception:
         log.exception("request.unhandled", request_id=request_id, path=request.url.path)
         return JSONResponse(
             status_code=500,
-            content={"error": {"code": "INTERNAL", "message": "Internal error", "request_id": request_id}},
+            content={
+                "error": {
+                    "code": "INTERNAL",
+                    "message": "Internal error",
+                    "request_id": request_id,
+                }
+            },
         )
     elapsed_ms = (time.perf_counter() - start) * 1000
     response.headers["x-request-id"] = request_id
@@ -79,8 +85,6 @@ async def request_context(request: Request, call_next):
         elapsed_ms=round(elapsed_ms, 2),
     )
     return response
-
-
 
 
 app.add_exception_handler(AppError, app_error_handler)
