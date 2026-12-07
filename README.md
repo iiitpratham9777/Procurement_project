@@ -78,8 +78,7 @@ The default provider is deterministic/mock:
 ```dotenv
 AI_PROVIDER=mock
 ```
-
-For live OpenAI inference:
+ 
  
  
 
