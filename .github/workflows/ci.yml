@@ -27,6 +27,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -e "apps/api[dev]"
+      - name: Enable PostgreSQL test extensions
+        run: >-
+          docker exec "${{ job.services.postgres.id }}" psql -U procurement
+          -d procurement_test -v ON_ERROR_STOP=1
+          -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pgcrypto;"
       - name: Lint
         run: ruff check apps/api/app apps/api/tests
       - name: Test
