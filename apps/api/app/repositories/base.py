@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,14 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.base import Base
 from app.security.tenant import TenantContext
 
-ModelT = TypeVar("ModelT", bound=Base)
-
 
 class TenantScopedError(Exception):
     """Raised when a repository operation would violate tenant scoping."""
 
 
-class TenantRepository(Generic[ModelT]):
+class TenantRepository[ModelT: Base]:
     """Base class for tenant-owned records.
 
     Guarantees:
