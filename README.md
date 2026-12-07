@@ -117,27 +117,10 @@ The seed script creates deterministic synthetic organizations, users, suppliers,
 12. Human confirmation is required before finalization.
 13. Audit and AI-usage records are retained.
 
-Employee
-   ↓
-Purchase Request
-   ↓
-Supplier Quotations / Documents
-   ↓
-Document Processing
-   ↓
-RAG / Knowledge Retrieval
-   ↓
-Policy Compliance
-   ↓
-Supplier Comparison & Scoring
-   ↓
-AI Explanation
-   ↓
-Human Approval
-   ↓
-Purchase Order
-   ↓
-Audit Trail
+Employee->Purchase Request->Supplier Quotations / Documents->Document Processing->RAG / Knowledge Retrieval->Policy Compliance->Supplier Comparison & Scoring
+->AI Explanation->Human Approval->Purchase Order->Audit Trail
+
+
 ## Important implementation rule
 
 The LLM is not the source of truth for money, supplier scoring, authorization, tenant selection or PO finalization. Those operations are enforced by deterministic backend services and human approval gates.
