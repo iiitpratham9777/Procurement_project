@@ -80,12 +80,8 @@ AI_PROVIDER=mock
 ```
 
 For live OpenAI inference:
-
-```dotenv
-AI_PROVIDER=openai
-OPENAI_API_KEY=your-key
-LLM_MODEL=gpt-4o-mini
-```
+ 
+ 
 
 For Groq chat inference:
 
