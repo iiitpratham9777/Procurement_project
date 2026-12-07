@@ -10,6 +10,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base, Role
 from app.main import app
@@ -17,7 +18,7 @@ from app.models.organization import Organization
 from app.models.supplier import Supplier
 from app.models.user import User
 
-TEST_DB_URL = "postgresql+asyncpg://procurement:procurement@postgres:5432/procurement_test"
+TEST_DB_URL = get_settings().database_url
 
 
 @pytest.fixture(scope="module")

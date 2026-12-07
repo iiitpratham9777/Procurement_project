@@ -5,6 +5,7 @@ import uuid
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import get_settings
 from app.db.base import Base, Role
 from app.models.document import Document, DocumentChunk
 from app.models.organization import Organization
@@ -12,7 +13,7 @@ from app.retrieval.embeddings import MockEmbeddings
 from app.retrieval.vector_store import VectorStore
 from app.security.tenant import TenantContext
 
-TEST_DB_URL = "postgresql+asyncpg://procurement:procurement@postgres:5432/procurement_test"
+TEST_DB_URL = get_settings().database_url
 
 
 @pytest.fixture(scope="module")
