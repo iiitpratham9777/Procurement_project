@@ -1,6 +1,6 @@
 # Procurement AI — Multi-Tenant Procurement & Supplier Management Platform
 
-A portfolio-grade AI-powered procurement and supplier-management platform assembled from the supplied Phase 0–18 implementation material.
+A portfolio-grade AI-powered procurement and supplier-management platform assembled from the supplied Phasewise implementation material.
 
 ## Stack
 
