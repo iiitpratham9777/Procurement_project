@@ -1,0 +1,60 @@
+[project]
+name = "procurement-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic[email]>=2.8",
+  "pydantic-settings>=2.4",
+  "sqlalchemy[asyncio]>=2.0.32",
+  "asyncpg>=0.29",
+  "psycopg[binary]>=3.2",
+  "alembic>=1.13",
+  "pgvector>=0.3",
+  "redis>=5.0",
+  "celery[redis]>=5.4",
+  "python-jose[cryptography]>=3.3",
+  "passlib[argon2]>=1.7",
+  "python-multipart>=0.0.9",
+  "structlog>=24.1",
+  "tenacity>=9.0",
+  "httpx>=0.27",
+  "langgraph>=0.2.40",
+  "langchain-core>=0.3",
+  "openai>=1.40",
+  "pypdf>=5.0",
+  "pdfplumber>=0.11",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=5.0",
+  "factory-boy>=3.3",
+  "ruff>=0.6",
+  "mypy>=1.10",
+  "testcontainers[postgres]>=4.7",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E","F","I","B","UP","ASYNC","S","RUF"]
+ignore = ["S101","B008","RUF001"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
