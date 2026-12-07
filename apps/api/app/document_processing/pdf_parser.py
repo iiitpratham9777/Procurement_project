@@ -5,7 +5,7 @@ import logging
 
 import pdfplumber
 
-from app.document_processing.base import ParseResult, ParsedPage, Parser
+from app.document_processing.base import ParsedPage, Parser, ParseResult
 
 log = logging.getLogger(__name__)
 

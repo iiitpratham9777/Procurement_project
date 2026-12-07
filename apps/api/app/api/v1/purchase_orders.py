@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_scoped_db, require
 from app.core.exceptions import Forbidden, NotFound
-from app.db.base import POStatus, Role, WorkflowStatus
+from app.db.base import POStatus, WorkflowStatus
 from app.models.purchase_order import PurchaseOrder
 from app.models.workflow import WorkflowRun
 from app.security.rbac import Permission

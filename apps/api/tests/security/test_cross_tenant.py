@@ -2,6 +2,7 @@
 
 API-layer variant arrives in Phase 3 once auth + routes exist.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -42,7 +43,9 @@ async def test_cross_organization_supplier_access_denied(engine):
 
         repo_a = SupplierRepository(
             s,
-            TenantContext(organization_id=a.id, user_id=uuid.uuid4(), role=Role.PROCUREMENT_MANAGER),
+            TenantContext(
+                organization_id=a.id, user_id=uuid.uuid4(), role=Role.PROCUREMENT_MANAGER
+            ),
         )
         assert await repo_a.get(sup_b.id) is None
         assert all(x.organization_id == a.id for x in await repo_a.list_all())

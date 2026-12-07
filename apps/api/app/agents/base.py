@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from app.agents.ai_provider import AIProvider, AIResult
+from app.agents.ai_provider import AIProvider
 
 
 class BaseAgent:

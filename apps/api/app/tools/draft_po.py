@@ -26,6 +26,7 @@ class DraftPOOutput(BaseModel):
 
 class DraftPOTool(Tool):
     """Creates a DRAFT PO. NEVER creates a final one — human confirmation required."""
+
     name = "prepare_draft_purchase_order"
     required_permission = Permission.TOOL_EXECUTE
     input_schema = DraftPOInput
@@ -41,7 +42,10 @@ class DraftPOTool(Tool):
         pr = pr_res.scalar_one_or_none()
         if not pr:
             raise ValueError("Purchase request not found")
-        if pr.status not in (PurchaseRequestStatus.PENDING_APPROVAL, PurchaseRequestStatus.APPROVED):
+        if pr.status not in (
+            PurchaseRequestStatus.PENDING_APPROVAL,
+            PurchaseRequestStatus.APPROVED,
+        ):
             raise ValueError(f"PR status {pr.status} does not permit draft PO")
 
         po = PurchaseOrder(
@@ -57,15 +61,19 @@ class DraftPOTool(Tool):
         await self.db.flush()
         total = Decimal("0")
         for it in args.items:
-            line = (Decimal(str(it["quantity"])) * Decimal(str(it["unit_price"]))).quantize(Decimal("0.01"))
-            self.db.add(PurchaseOrderItem(
-                organization_id=self.ctx.organization_id,
-                purchase_order_id=po.id,
-                product_name=it["product_name"],
-                quantity=Decimal(str(it["quantity"])),
-                unit_price=Decimal(str(it["unit_price"])),
-                line_total=line,
-            ))
+            line = (Decimal(str(it["quantity"])) * Decimal(str(it["unit_price"]))).quantize(
+                Decimal("0.01")
+            )
+            self.db.add(
+                PurchaseOrderItem(
+                    organization_id=self.ctx.organization_id,
+                    purchase_order_id=po.id,
+                    product_name=it["product_name"],
+                    quantity=Decimal(str(it["quantity"])),
+                    unit_price=Decimal(str(it["unit_price"])),
+                    line_total=line,
+                )
+            )
             total += line
         po.total_amount = total
         await self.db.flush()

@@ -9,12 +9,13 @@ and resume logic read from anyway. This gives us the same guarantees:
   - idempotent reruns
   - observable (workflow_steps rows)
 """
+
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Awaitable, Callable
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,7 +32,6 @@ from app.db.base import (
     DocumentKind,
     POStatus,
     PurchaseRequestStatus,
-    Role,
     WorkflowStatus,
     WorkflowStepStatus,
 )
@@ -40,7 +40,6 @@ from app.models.approval import Approval
 from app.models.document import Document
 from app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
 from app.models.purchase_request import PurchaseRequest
-from app.models.quotation import Quotation, QuotationItem
 from app.models.supplier import Supplier
 from app.models.workflow import WorkflowEvent, WorkflowRun, WorkflowStep
 from app.retrieval.embeddings import get_embedding_provider
@@ -49,7 +48,6 @@ from app.security.tenant import TenantContext
 from app.services.financial_service import LineCalc, calculate_quotation
 from app.services.scoring_service import SupplierCandidate, Weights, score_suppliers
 from app.services.state_machine import assert_transition
-from app.workflows.state import ProcurementState
 
 log = get_logger(__name__)
 
@@ -83,9 +81,11 @@ class WorkflowRunner:
                 organization_id=self.ctx.organization_id,
                 purchase_request_id=pr_id,
                 status=WorkflowStatus.RUNNING,
-                state_json={"organization_id": str(self.ctx.organization_id),
-                            "purchase_request_id": str(pr_id),
-                            "user_id": str(self.ctx.user_id)},
+                state_json={
+                    "organization_id": str(self.ctx.organization_id),
+                    "purchase_request_id": str(pr_id),
+                    "user_id": str(self.ctx.user_id),
+                },
             )
             self.db.add(run)
             await self.db.flush()
@@ -133,39 +133,49 @@ class WorkflowRunner:
             except AppError as exc:
                 await self._fail(run, next_step, exc.code, exc.message)
                 return
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.exception("workflow.step.crash", step=next_step)
                 await self._fail(run, next_step, "INTERNAL", str(exc))
                 return
 
     async def _ensure_pending_approval(self, run: WorkflowRun) -> None:
         """Create the PENDING approval a human must decide (idempotent per run)."""
-        existing = (await self.db.execute(
-            select(Approval).where(
-                Approval.organization_id == self.ctx.organization_id,
-                Approval.workflow_run_id == run.id,
-                Approval.decision == ApprovalDecision.PENDING,
+        existing = (
+            (
+                await self.db.execute(
+                    select(Approval).where(
+                        Approval.organization_id == self.ctx.organization_id,
+                        Approval.workflow_run_id == run.id,
+                        Approval.decision == ApprovalDecision.PENDING,
+                    )
+                )
             )
-        )).scalars().first()
+            .scalars()
+            .first()
+        )
         if existing:
             return
-        pr = (await self.db.execute(
-            select(PurchaseRequest).where(
-                PurchaseRequest.organization_id == self.ctx.organization_id,
-                PurchaseRequest.id == run.purchase_request_id,
+        pr = (
+            await self.db.execute(
+                select(PurchaseRequest).where(
+                    PurchaseRequest.organization_id == self.ctx.organization_id,
+                    PurchaseRequest.id == run.purchase_request_id,
+                )
             )
-        )).scalar_one()
+        ).scalar_one()
         if pr.status == PurchaseRequestStatus.AI_PROCESSING:
             assert_transition(pr.status, PurchaseRequestStatus.PENDING_APPROVAL)
             pr.status = PurchaseRequestStatus.PENDING_APPROVAL
-        self.db.add(Approval(
-            organization_id=self.ctx.organization_id,
-            purchase_request_id=pr.id,
-            workflow_run_id=run.id,
-            requested_by=self.ctx.user_id,
-            decision=ApprovalDecision.PENDING,
-            recommendation_snapshot=(run.state_json or {}).get("recommendation"),
-        ))
+        self.db.add(
+            Approval(
+                organization_id=self.ctx.organization_id,
+                purchase_request_id=pr.id,
+                workflow_run_id=run.id,
+                requested_by=self.ctx.user_id,
+                decision=ApprovalDecision.PENDING,
+                recommendation_snapshot=(run.state_json or {}).get("recommendation"),
+            )
+        )
         await self.db.flush()
         await self._event(run, "APPROVAL_REQUESTED", {"purchase_request_id": str(pr.id)})
 
@@ -217,12 +227,14 @@ class WorkflowRunner:
         await self._event(run, "WORKFLOW_FAILED", {"step": step, "code": code})
 
     async def _event(self, run: WorkflowRun, event_type: str, payload: dict) -> None:
-        self.db.add(WorkflowEvent(
-            organization_id=self.ctx.organization_id,
-            workflow_run_id=run.id,
-            event_type=event_type,
-            payload=payload,
-        ))
+        self.db.add(
+            WorkflowEvent(
+                organization_id=self.ctx.organization_id,
+                workflow_run_id=run.id,
+                event_type=event_type,
+                payload=payload,
+            )
+        )
         await self.db.flush()
 
     async def _get_active_run(self, pr_id: uuid.UUID) -> WorkflowRun | None:
@@ -230,7 +242,9 @@ class WorkflowRunner:
             select(WorkflowRun).where(
                 WorkflowRun.organization_id == self.ctx.organization_id,
                 WorkflowRun.purchase_request_id == pr_id,
-                WorkflowRun.status.in_([WorkflowStatus.PENDING, WorkflowStatus.RUNNING, WorkflowStatus.PAUSED]),
+                WorkflowRun.status.in_(
+                    [WorkflowStatus.PENDING, WorkflowStatus.RUNNING, WorkflowStatus.PAUSED]
+                ),
             )
         )
         return res.scalar_one_or_none()
@@ -250,10 +264,19 @@ class WorkflowRunner:
             raise AppError("PR must be submitted first", code="VALIDATION_FAILED")
         # Snapshot
         items_res = await self.db.execute(
-            select(__import__("app.models.purchase_request", fromlist=["PurchaseRequestItem"]).PurchaseRequestItem)
-            .where(
-                __import__("app.models.purchase_request", fromlist=["PurchaseRequestItem"]).PurchaseRequestItem.organization_id == self.ctx.organization_id,
-                __import__("app.models.purchase_request", fromlist=["PurchaseRequestItem"]).PurchaseRequestItem.request_id == pr.id,
+            select(
+                __import__(
+                    "app.models.purchase_request", fromlist=["PurchaseRequestItem"]
+                ).PurchaseRequestItem
+            ).where(
+                __import__(
+                    "app.models.purchase_request", fromlist=["PurchaseRequestItem"]
+                ).PurchaseRequestItem.organization_id
+                == self.ctx.organization_id,
+                __import__(
+                    "app.models.purchase_request", fromlist=["PurchaseRequestItem"]
+                ).PurchaseRequestItem.request_id
+                == pr.id,
             )
         )
         items = list(items_res.scalars().all())
@@ -265,8 +288,11 @@ class WorkflowRunner:
             "estimated_budget": str(pr.estimated_budget),
             "currency": pr.currency,
             "items": [
-                {"product_name": i.product_name, "quantity": str(i.quantity),
-                 "estimated_unit_price": str(i.estimated_unit_price)}
+                {
+                    "product_name": i.product_name,
+                    "quantity": str(i.quantity),
+                    "estimated_unit_price": str(i.estimated_unit_price),
+                }
                 for i in items
             ],
         }
@@ -286,6 +312,7 @@ class WorkflowRunner:
         extractions: list[dict] = []
         for d in docs:
             from app.models.document import DocumentChunk
+
             chunk_res = await self.db.execute(
                 select(DocumentChunk).where(
                     DocumentChunk.organization_id == self.ctx.organization_id,
@@ -296,8 +323,10 @@ class WorkflowRunner:
             try:
                 ext, raw = await agent.extract(text)
                 await self._log_ai("extraction", raw, run)
-                extractions.append({"document_id": str(d.id), "extraction": ext.model_dump(mode="json")})
-            except Exception as exc:  # noqa: BLE001
+                extractions.append(
+                    {"document_id": str(d.id), "extraction": ext.model_dump(mode="json")}
+                )
+            except Exception as exc:
                 extractions.append({"document_id": str(d.id), "error": str(exc)[:200]})
         state = dict(run.state_json)
         state["extraction_results"] = extractions
@@ -321,15 +350,17 @@ class WorkflowRunner:
                 for it in ext["items"]
             ]
             calc = calculate_quotation(lines)
-            metrics.append({
-                "document_id": e["document_id"],
-                "supplier_name": ext["supplier_name"],
-                "subtotal": str(calc.subtotal),
-                "tax_total": str(calc.tax_total),
-                "grand_total": str(calc.grand_total),
-                "delivery_timeline": ext.get("delivery_timeline"),
-                "payment_terms": ext.get("payment_terms"),
-            })
+            metrics.append(
+                {
+                    "document_id": e["document_id"],
+                    "supplier_name": ext["supplier_name"],
+                    "subtotal": str(calc.subtotal),
+                    "tax_total": str(calc.tax_total),
+                    "grand_total": str(calc.grand_total),
+                    "delivery_timeline": ext.get("delivery_timeline"),
+                    "payment_terms": ext.get("payment_terms"),
+                }
+            )
         state["financial_metrics"] = {"quotations": metrics}
         run.state_json = state
         await self.db.flush()
@@ -343,9 +374,14 @@ class WorkflowRunner:
         store = VectorStore(self.db, self.ctx)
         results = await store.search_policy(vec, top_k=5)
         state["retrieved_policies"] = [
-            {"chunk_id": str(r.chunk_id), "document_id": str(r.document_id),
-             "document_name": r.document_name, "page": r.page,
-             "content": r.content[:1000], "score": r.score}
+            {
+                "chunk_id": str(r.chunk_id),
+                "document_id": str(r.document_id),
+                "document_name": r.document_name,
+                "page": r.page,
+                "content": r.content[:1000],
+                "score": r.score,
+            }
             for r in results
         ]
         run.state_json = state
@@ -378,13 +414,15 @@ class WorkflowRunner:
             s = sups.get(m["supplier_name"])
             if not s:
                 continue
-            candidates.append({
-                "supplier_id": str(s.id),
-                "supplier_name": s.name,
-                "grand_total": m["grand_total"],
-                "delivery_days": 7,  # parsed heuristic; extraction carries timeline
-                "performance": str(s.delivery_performance / Decimal("100")),
-            })
+            candidates.append(
+                {
+                    "supplier_id": str(s.id),
+                    "supplier_name": s.name,
+                    "grand_total": m["grand_total"],
+                    "delivery_days": 7,  # parsed heuristic; extraction carries timeline
+                    "performance": str(s.delivery_performance / Decimal("100")),
+                }
+            )
         state["supplier_candidates"] = candidates
         run.state_json = state
         await self.db.flush()
@@ -403,10 +441,15 @@ class WorkflowRunner:
         ]
         scores = score_suppliers(cands, Weights())
         state["scores"] = [
-            {"supplier_id": str(s.supplier_id), "price_score": str(s.price_score),
-             "delivery_score": str(s.delivery_score), "availability_score": str(s.availability_score),
-             "payment_score": str(s.payment_score), "performance_score": str(s.performance_score),
-             "weighted": str(s.weighted)}
+            {
+                "supplier_id": str(s.supplier_id),
+                "price_score": str(s.price_score),
+                "delivery_score": str(s.delivery_score),
+                "availability_score": str(s.availability_score),
+                "payment_score": str(s.payment_score),
+                "performance_score": str(s.performance_score),
+                "weighted": str(s.weighted),
+            }
             for s in scores
         ]
         run.state_json = state
@@ -420,9 +463,7 @@ class WorkflowRunner:
         top = max(scores, key=lambda s: Decimal(s["weighted"]))
         det = {"supplier_id": top["supplier_id"], "breakdown": scores}
         agent = ComparisonAgent(self.provider)
-        expl, raw = await agent.explain(
-            state.get("request_snapshot", {}), scores, det
-        )
+        expl, raw = await agent.explain(state.get("request_snapshot", {}), scores, det)
         await self._log_ai("comparison", raw, run)
         state["recommendation"] = {
             "supplier_id": top["supplier_id"],
@@ -437,7 +478,10 @@ class WorkflowRunner:
         # This step does not execute — it's the pause point.
         # The approval endpoint sets state['approval_decision'], then resume() continues.
         state = dict(run.state_json)
-        if state.get("approval_decision") in (ApprovalDecision.APPROVED.value, ApprovalDecision.REJECTED.value):
+        if state.get("approval_decision") in (
+            ApprovalDecision.APPROVED.value,
+            ApprovalDecision.REJECTED.value,
+        ):
             return
         state.setdefault("completed_steps", [])  # ensure list exists
         state.pop("human_approval", None)
@@ -464,15 +508,19 @@ class WorkflowRunner:
         self.db.add(po)
         await self.db.flush()
         for it in snapshot["items"]:
-            line = (Decimal(it["quantity"]) * Decimal(it["estimated_unit_price"])).quantize(Decimal("0.01"))
-            self.db.add(PurchaseOrderItem(
-                organization_id=self.ctx.organization_id,
-                purchase_order_id=po.id,
-                product_name=it["product_name"],
-                quantity=Decimal(it["quantity"]),
-                unit_price=Decimal(it["estimated_unit_price"]),
-                line_total=line,
-            ))
+            line = (Decimal(it["quantity"]) * Decimal(it["estimated_unit_price"])).quantize(
+                Decimal("0.01")
+            )
+            self.db.add(
+                PurchaseOrderItem(
+                    organization_id=self.ctx.organization_id,
+                    purchase_order_id=po.id,
+                    product_name=it["product_name"],
+                    quantity=Decimal(it["quantity"]),
+                    unit_price=Decimal(it["estimated_unit_price"]),
+                    line_total=line,
+                )
+            )
             total += line
         po.total_amount = total
         await self.db.flush()
@@ -517,24 +565,30 @@ class WorkflowRunner:
             try:
                 assert_transition(pr.status, PurchaseRequestStatus.COMPLETED)
                 pr.status = PurchaseRequestStatus.COMPLETED
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning(
+                    "purchase_request_completion_transition_skipped",
+                    purchase_request_id=str(pr.id),
+                    error=str(exc),
+                )
         await self.db.flush()
 
     # ── helpers ──────────────────────────────────────────────────────────
     async def _log_ai(self, request_type: str, raw, run: WorkflowRun) -> None:
-        self.db.add(AIRequest(
-            organization_id=self.ctx.organization_id,
-            user_id=self.ctx.user_id,
-            workflow_run_id=run.id,
-            provider=raw.provider,
-            model=raw.model,
-            request_type=request_type,
-            input_tokens=raw.input_tokens,
-            output_tokens=raw.output_tokens,
-            total_tokens=raw.input_tokens + raw.output_tokens,
-            estimated_cost_usd=Decimal("0"),
-            latency_ms=raw.latency_ms,
-            status=AIRequestStatus.SUCCESS,
-        ))
+        self.db.add(
+            AIRequest(
+                organization_id=self.ctx.organization_id,
+                user_id=self.ctx.user_id,
+                workflow_run_id=run.id,
+                provider=raw.provider,
+                model=raw.model,
+                request_type=request_type,
+                input_tokens=raw.input_tokens,
+                output_tokens=raw.output_tokens,
+                total_tokens=raw.input_tokens + raw.output_tokens,
+                estimated_cost_usd=Decimal("0"),
+                latency_ms=raw.latency_ms,
+                status=AIRequestStatus.SUCCESS,
+            )
+        )
         await self.db.flush()

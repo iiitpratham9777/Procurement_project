@@ -16,13 +16,14 @@ if TYPE_CHECKING:
 
 class Supplier(Base, TimestampMixin):
     __tablename__ = "suppliers"
-    __table_args__ = (
-        CheckConstraint("rating >= 0 AND rating <= 5", name="rating_range"),
-    )
+    __table_args__ = (CheckConstraint("rating >= 0 AND rating <= 5", name="rating_range"),)
 
     id: Mapped[uuid.UUID] = uuid_pk()
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     contact_name: Mapped[str | None] = mapped_column(String(200))
@@ -30,7 +31,9 @@ class Supplier(Base, TimestampMixin):
     phone: Mapped[str | None] = mapped_column(String(40))
     address: Mapped[str | None] = mapped_column(Text)
     payment_terms: Mapped[str | None] = mapped_column(String(120))
-    delivery_performance: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("0"), nullable=False)
+    delivery_performance: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2), default=Decimal("0"), nullable=False
+    )
     rating: Mapped[Decimal] = mapped_column(Numeric(3, 2), default=Decimal("0"), nullable=False)
     risk_level: Mapped[str] = mapped_column(String(20), default="low", nullable=False)
 
@@ -44,10 +47,16 @@ class SupplierProduct(Base, TimestampMixin):
 
     id: Mapped[uuid.UUID] = uuid_pk()
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     supplier_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("suppliers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     sku: Mapped[str] = mapped_column(String(80), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)

@@ -17,7 +17,9 @@ class Settings(BaseSettings):
 
     redis_url: str = Field(default="redis://redis:6379/0", alias="REDIS_URL")
     celery_broker_url: str = Field(default="redis://redis:6379/1", alias="CELERY_BROKER_URL")
-    celery_result_backend: str = Field(default="redis://redis:6379/2", alias="CELERY_RESULT_BACKEND")
+    celery_result_backend: str = Field(
+        default="redis://redis:6379/2", alias="CELERY_RESULT_BACKEND"
+    )
 
     jwt_secret: str = Field(alias="JWT_SECRET")
     jwt_access_ttl_min: int = Field(default=15, alias="JWT_ACCESS_TTL_MIN")

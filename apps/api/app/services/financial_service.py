@@ -37,7 +37,7 @@ class QuotationCalc:
 
 
 def calculate_quotation(lines: list[LineCalc], shipping: Decimal = Decimal("0")) -> QuotationCalc:
-    subtotal = sum((l.subtotal for l in lines), start=Decimal("0"))
-    tax = sum((l.tax for l in lines), start=Decimal("0"))
+    subtotal = sum((line.subtotal for line in lines), start=Decimal("0"))
+    tax = sum((line.tax for line in lines), start=Decimal("0"))
     grand = subtotal + tax + _q(shipping)
     return QuotationCalc(_q(subtotal), _q(tax), _q(grand))

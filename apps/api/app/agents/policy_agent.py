@@ -4,8 +4,8 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.agents.base import BaseAgent
 from app.agents.ai_provider import AIProvider, AIResult
+from app.agents.base import BaseAgent
 
 
 class PolicyViolation(BaseModel):

@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_scoped_db, require
@@ -11,7 +12,6 @@ from app.models.workflow import WorkflowRun, WorkflowStep
 from app.security.rbac import Permission
 from app.security.tenant import TenantContext
 from app.workflows.runner import WorkflowRunner
-from sqlalchemy import select
 
 router = APIRouter(prefix="/workflows", tags=["workflows"])
 

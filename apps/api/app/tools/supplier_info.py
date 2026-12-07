@@ -28,6 +28,7 @@ class SupplierInfoTool(Tool):
 
     async def execute(self, args: SupplierInfoInput) -> SupplierInfoOutput:
         from sqlalchemy import select
+
         from app.models.supplier import Supplier
         res = await self.db.execute(
             select(Supplier).where(

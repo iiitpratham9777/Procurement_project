@@ -4,8 +4,8 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.agents.base import BaseAgent
 from app.agents.ai_provider import AIProvider, AIResult
+from app.agents.base import BaseAgent
 
 
 class SupplierExplanation(BaseModel):
@@ -35,6 +35,7 @@ class ComparisonAgent(BaseAgent):
         deterministic_recommendation: dict,
     ) -> tuple[SupplierExplanation, AIResult]:
         import json
+
         payload = {
             "request": request_snapshot,
             "scores": scores,
@@ -44,7 +45,11 @@ class ComparisonAgent(BaseAgent):
             system=SYSTEM, user=json.dumps(payload), schema=SupplierExplanation
         )
         # Post-guard: enforce match with deterministic argmax.
-        if str(result.recommended_supplier_id) != str(deterministic_recommendation.get("supplier_id")):
-            result.recommended_supplier_id = uuid.UUID(str(deterministic_recommendation["supplier_id"]))
+        if str(result.recommended_supplier_id) != str(
+            deterministic_recommendation.get("supplier_id")
+        ):
+            result.recommended_supplier_id = uuid.UUID(
+                str(deterministic_recommendation["supplier_id"])
+            )
             result.warnings.append("AI recommendation was overridden by deterministic result.")
         return result, raw

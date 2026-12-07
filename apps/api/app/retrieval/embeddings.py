@@ -30,7 +30,7 @@ class MockEmbeddings(EmbeddingProvider):
             h = hashlib.sha256(t.encode()).digest()
             seed = int.from_bytes(h[:8], "big")
             vec = []
-            for i in range(self.dim):
+            for _ in range(self.dim):
                 seed = (seed * 6364136223846793005 + 1442695040888963407) & ((1 << 64) - 1)
                 v = (seed / (1 << 64)) * 2 - 1
                 vec.append(v)

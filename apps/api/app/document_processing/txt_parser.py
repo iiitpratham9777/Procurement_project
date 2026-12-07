@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.document_processing.base import ParseResult, ParsedPage, Parser
+from app.document_processing.base import ParsedPage, Parser, ParseResult
 
 
 class TxtParser(Parser):

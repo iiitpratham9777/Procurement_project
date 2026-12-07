@@ -1,4 +1,5 @@
 """End-to-end workflow: submit PR, upload quotation, run to human pause."""
+
 from __future__ import annotations
 
 import io
@@ -36,23 +37,50 @@ async def setup(engine):
         org = Organization(id=uuid.uuid4(), name="TestOrg", slug=f"t-{uuid.uuid4().hex[:6]}")
         s.add(org)
         await s.flush()
-        emp = User(organization_id=org.id, email=f"emp-{uuid.uuid4().hex[:6]}@x.com",
-                   full_name="Emp", password_hash=hash_password("pw123456"), role=Role.EMPLOYEE)
-        mgr = User(organization_id=org.id, email=f"mgr-{uuid.uuid4().hex[:6]}@x.com",
-                   full_name="Mgr", password_hash=hash_password("pw123456"), role=Role.PROCUREMENT_MANAGER)
-        apr = User(organization_id=org.id, email=f"apr-{uuid.uuid4().hex[:6]}@x.com",
-                   full_name="Apr", password_hash=hash_password("pw123456"), role=Role.APPROVER)
+        emp = User(
+            organization_id=org.id,
+            email=f"emp-{uuid.uuid4().hex[:6]}@x.com",
+            full_name="Emp",
+            password_hash=hash_password("pw123456"),
+            role=Role.EMPLOYEE,
+        )
+        mgr = User(
+            organization_id=org.id,
+            email=f"mgr-{uuid.uuid4().hex[:6]}@x.com",
+            full_name="Mgr",
+            password_hash=hash_password("pw123456"),
+            role=Role.PROCUREMENT_MANAGER,
+        )
+        apr = User(
+            organization_id=org.id,
+            email=f"apr-{uuid.uuid4().hex[:6]}@x.com",
+            full_name="Apr",
+            password_hash=hash_password("pw123456"),
+            role=Role.APPROVER,
+        )
         s.add_all([emp, mgr, apr])
         await s.flush()
-        s.add(Supplier(organization_id=org.id, name="Acme Corp",
-                       rating=Decimal("4.5"), delivery_performance=Decimal("90")))
+        s.add(
+            Supplier(
+                organization_id=org.id,
+                name="Acme Corp",
+                rating=Decimal("4.5"),
+                delivery_performance=Decimal("90"),
+            )
+        )
         await s.flush()
         await s.commit()
         return {
             "org": org.id,
-            "emp_token": create_access_token(user_id=emp.id, organization_id=org.id, role=emp.role.value),
-            "mgr_token": create_access_token(user_id=mgr.id, organization_id=org.id, role=mgr.role.value),
-            "apr_token": create_access_token(user_id=apr.id, organization_id=org.id, role=apr.role.value),
+            "emp_token": create_access_token(
+                user_id=emp.id, organization_id=org.id, role=emp.role.value
+            ),
+            "mgr_token": create_access_token(
+                user_id=mgr.id, organization_id=org.id, role=mgr.role.value
+            ),
+            "apr_token": create_access_token(
+                user_id=apr.id, organization_id=org.id, role=apr.role.value
+            ),
         }
 
 
@@ -70,7 +98,9 @@ async def test_full_workflow_pauses_at_human_approval(setup):
                 "priority": "normal",
                 "estimated_budget": "500.00",
                 "currency": "USD",
-                "items": [{"product_name": "Widget", "quantity": "10", "estimated_unit_price": "12.50"}],
+                "items": [
+                    {"product_name": "Widget", "quantity": "10", "estimated_unit_price": "12.50"}
+                ],
             },
             headers={"Authorization": f"Bearer {setup['emp_token']}"},
         )
@@ -88,7 +118,13 @@ async def test_full_workflow_pauses_at_human_approval(setup):
         # 3. Upload quotation document
         r = await c.post(
             "/api/v1/documents",
-            files={"file": ("q1.txt", io.BytesIO(b"Quotation Q-001 Acme Corp Widget 10 units at 12.50 USD"), "text/plain")},
+            files={
+                "file": (
+                    "q1.txt",
+                    io.BytesIO(b"Quotation Q-001 Acme Corp Widget 10 units at 12.50 USD"),
+                    "text/plain",
+                )
+            },
             data={"kind": "QUOTATION", "purchase_request_id": pr_id},
             headers={"Authorization": f"Bearer {setup['mgr_token']}"},
         )

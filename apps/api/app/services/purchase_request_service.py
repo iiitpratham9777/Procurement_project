@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import Forbidden, NotFound
-from app.db.base import PurchaseRequestStatus as S, Role
+from app.db.base import PurchaseRequestStatus as S
+from app.db.base import Role
 from app.models.purchase_request import PurchaseRequest, PurchaseRequestItem
 from app.repositories.purchase_request_repo import PurchaseRequestRepository
 from app.schemas.purchase_request import PRCreate

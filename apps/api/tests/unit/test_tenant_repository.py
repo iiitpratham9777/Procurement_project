@@ -43,16 +43,20 @@ async def two_orgs(session: AsyncSession):
 
 
 def ctx(org: Organization) -> TenantContext:
-    return TenantContext(organization_id=org.id, user_id=uuid.uuid4(), role=Role.PROCUREMENT_MANAGER)
+    return TenantContext(
+        organization_id=org.id, user_id=uuid.uuid4(), role=Role.PROCUREMENT_MANAGER
+    )
 
 
 @pytest.mark.asyncio
 async def test_repository_list_is_org_scoped(session, two_orgs):
     a, b = two_orgs
-    session.add_all([
-        Supplier(organization_id=a.id, name="A Supplier"),
-        Supplier(organization_id=b.id, name="B Supplier"),
-    ])
+    session.add_all(
+        [
+            Supplier(organization_id=a.id, name="A Supplier"),
+            Supplier(organization_id=b.id, name="B Supplier"),
+        ]
+    )
     await session.flush()
 
     repo_a = SupplierRepository(session, ctx(a))

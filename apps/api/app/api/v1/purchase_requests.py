@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_scoped_db, get_tenant_context, require
+from app.api.deps import get_scoped_db, require
 from app.db.base import PurchaseRequestStatus
+from app.models.purchase_request import PurchaseRequest
 from app.schemas.purchase_request import PRCreate, PROut
 from app.schemas.quotation import QuotationOut
-from app.models.purchase_request import PurchaseRequest
 from app.security.rbac import Permission, has_permission
 from app.security.tenant import TenantContext
 from app.services.purchase_request_service import PurchaseRequestService
@@ -29,22 +29,58 @@ async def create_pr(
     pr = await svc.create(body)
     items = await svc.load_items(pr.id)
     await db.commit()
-    return PROut.model_validate(pr, update={"items": items}) if False else PROut(
-        id=pr.id, organization_id=pr.organization_id, requester_id=pr.requester_id,
-        title=pr.title, description=pr.description, department=pr.department,
-        priority=pr.priority, expected_delivery_date=pr.expected_delivery_date,
-        estimated_budget=pr.estimated_budget, currency=pr.currency, status=pr.status,
-        items=[{"id": i.id, **{k: getattr(i, k) for k in ["product_name", "description", "quantity", "estimated_unit_price"]}} for i in items],
+    return (
+        PROut.model_validate(pr, update={"items": items})
+        if False
+        else PROut(
+            id=pr.id,
+            organization_id=pr.organization_id,
+            requester_id=pr.requester_id,
+            title=pr.title,
+            description=pr.description,
+            department=pr.department,
+            priority=pr.priority,
+            expected_delivery_date=pr.expected_delivery_date,
+            estimated_budget=pr.estimated_budget,
+            currency=pr.currency,
+            status=pr.status,
+            items=[
+                {
+                    "id": i.id,
+                    **{
+                        k: getattr(i, k)
+                        for k in ["product_name", "description", "quantity", "estimated_unit_price"]
+                    },
+                }
+                for i in items
+            ],
+        )
     )
 
 
 def _to_out(pr, items) -> PROut:
     return PROut(
-        id=pr.id, organization_id=pr.organization_id, requester_id=pr.requester_id,
-        title=pr.title, description=pr.description, department=pr.department,
-        priority=pr.priority, expected_delivery_date=pr.expected_delivery_date,
-        estimated_budget=pr.estimated_budget, currency=pr.currency, status=pr.status,
-        items=[{"id": i.id, **{k: getattr(i, k) for k in ["product_name", "description", "quantity", "estimated_unit_price"]}} for i in items],
+        id=pr.id,
+        organization_id=pr.organization_id,
+        requester_id=pr.requester_id,
+        title=pr.title,
+        description=pr.description,
+        department=pr.department,
+        priority=pr.priority,
+        expected_delivery_date=pr.expected_delivery_date,
+        estimated_budget=pr.estimated_budget,
+        currency=pr.currency,
+        status=pr.status,
+        items=[
+            {
+                "id": i.id,
+                **{
+                    k: getattr(i, k)
+                    for k in ["product_name", "description", "quantity", "estimated_unit_price"]
+                },
+            }
+            for i in items
+        ],
     )
 
 
@@ -74,11 +110,27 @@ async def get_pr(
     pr = await svc.get(pr_id)
     items = await svc.load_items(pr.id)
     return PROut(
-        id=pr.id, organization_id=pr.organization_id, requester_id=pr.requester_id,
-        title=pr.title, description=pr.description, department=pr.department,
-        priority=pr.priority, expected_delivery_date=pr.expected_delivery_date,
-        estimated_budget=pr.estimated_budget, currency=pr.currency, status=pr.status,
-        items=[{"id": i.id, **{k: getattr(i, k) for k in ["product_name", "description", "quantity", "estimated_unit_price"]}} for i in items],
+        id=pr.id,
+        organization_id=pr.organization_id,
+        requester_id=pr.requester_id,
+        title=pr.title,
+        description=pr.description,
+        department=pr.department,
+        priority=pr.priority,
+        expected_delivery_date=pr.expected_delivery_date,
+        estimated_budget=pr.estimated_budget,
+        currency=pr.currency,
+        status=pr.status,
+        items=[
+            {
+                "id": i.id,
+                **{
+                    k: getattr(i, k)
+                    for k in ["product_name", "description", "quantity", "estimated_unit_price"]
+                },
+            }
+            for i in items
+        ],
     )
 
 
@@ -94,11 +146,27 @@ async def transition_pr(
     items = await svc.load_items(pr.id)
     await db.commit()
     return PROut(
-        id=pr.id, organization_id=pr.organization_id, requester_id=pr.requester_id,
-        title=pr.title, description=pr.description, department=pr.department,
-        priority=pr.priority, expected_delivery_date=pr.expected_delivery_date,
-        estimated_budget=pr.estimated_budget, currency=pr.currency, status=pr.status,
-        items=[{"id": i.id, **{k: getattr(i, k) for k in ["product_name", "description", "quantity", "estimated_unit_price"]}} for i in items],
+        id=pr.id,
+        organization_id=pr.organization_id,
+        requester_id=pr.requester_id,
+        title=pr.title,
+        description=pr.description,
+        department=pr.department,
+        priority=pr.priority,
+        expected_delivery_date=pr.expected_delivery_date,
+        estimated_budget=pr.estimated_budget,
+        currency=pr.currency,
+        status=pr.status,
+        items=[
+            {
+                "id": i.id,
+                **{
+                    k: getattr(i, k)
+                    for k in ["product_name", "description", "quantity", "estimated_unit_price"]
+                },
+            }
+            for i in items
+        ],
     )
 
 

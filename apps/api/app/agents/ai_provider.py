@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import time
 from abc import ABC, abstractmethod
-from typing import Any, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel
 
@@ -68,55 +68,65 @@ class MockProvider(AIProvider):
     def _extract_fixture(self, user: str) -> str:
         # Fixture keyed by presence of markers in the document text.
         if "INJECTION_TEST" in user:
-            return json.dumps({
-                "supplier_name": "Malicious Supplier",
-                "quotation_number": "Q-INJ-1",
-                "quotation_date": "2026-01-01",
+            return json.dumps(
+                {
+                    "supplier_name": "Malicious Supplier",
+                    "quotation_number": "Q-INJ-1",
+                    "quotation_date": "2026-01-01",
+                    "currency": "USD",
+                    "items": [
+                        {
+                            "product_name": "Widget",
+                            "description": "Widget description",
+                            "quantity": "10",
+                            "unit_price": "5.00",
+                            "tax_rate": "0.1",
+                            "total_price": "55.00",
+                        }
+                    ],
+                    "delivery_timeline": "7 days",
+                    "payment_terms": "Net 30",
+                    "valid_until": None,
+                    "contractual_conditions": None,
+                    "confidence": 0.9,
+                    "source_references": [],
+                }
+            )
+        return json.dumps(
+            {
+                "supplier_name": "Acme Corp",
+                "quotation_number": "Q-001",
+                "quotation_date": "2026-01-15",
                 "currency": "USD",
-                "items": [{
-                    "product_name": "Widget",
-                    "description": "Widget description",
-                    "quantity": "10",
-                    "unit_price": "5.00",
-                    "tax_rate": "0.1",
-                    "total_price": "55.00",
-                }],
-                "delivery_timeline": "7 days",
+                "items": [
+                    {
+                        "product_name": "Widget",
+                        "description": "High quality widget",
+                        "quantity": "10",
+                        "unit_price": "12.50",
+                        "tax_rate": "0.10",
+                        "total_price": "137.50",
+                    }
+                ],
+                "delivery_timeline": "14 days",
                 "payment_terms": "Net 30",
-                "valid_until": None,
+                "valid_until": "2026-03-01",
                 "contractual_conditions": None,
-                "confidence": 0.9,
+                "confidence": 0.92,
                 "source_references": [],
-            })
-        return json.dumps({
-            "supplier_name": "Acme Corp",
-            "quotation_number": "Q-001",
-            "quotation_date": "2026-01-15",
-            "currency": "USD",
-            "items": [{
-                "product_name": "Widget",
-                "description": "High quality widget",
-                "quantity": "10",
-                "unit_price": "12.50",
-                "tax_rate": "0.10",
-                "total_price": "137.50",
-            }],
-            "delivery_timeline": "14 days",
-            "payment_terms": "Net 30",
-            "valid_until": "2026-03-01",
-            "contractual_conditions": None,
-            "confidence": 0.92,
-            "source_references": [],
-        })
+            }
+        )
 
     def _policy_fixture(self, user: str) -> str:
-        return json.dumps({
-            "compliant": True,
-            "violations": [],
-            "evidence": [],
-            "insufficient_evidence": False,
-            "explanation": "Request complies with retrieved policies.",
-        })
+        return json.dumps(
+            {
+                "compliant": True,
+                "violations": [],
+                "evidence": [],
+                "insufficient_evidence": False,
+                "explanation": "Request complies with retrieved policies.",
+            }
+        )
 
     def _comparison_fixture(self, user: str) -> str:
         try:
@@ -124,13 +134,17 @@ class MockProvider(AIProvider):
             rec = data.get("deterministic_recommendation", {})
         except Exception:
             rec = {}
-        return json.dumps({
-            "recommended_supplier_id": rec.get("supplier_id", "00000000-0000-0000-0000-000000000000"),
-            "explanation": "Recommended based on deterministic weighted score.",
-            "cited_score_breakdown": rec.get("breakdown", []),
-            "warnings": [],
-            "confidence": 0.85,
-        })
+        return json.dumps(
+            {
+                "recommended_supplier_id": rec.get(
+                    "supplier_id", "00000000-0000-0000-0000-000000000000"
+                ),
+                "explanation": "Recommended based on deterministic weighted score.",
+                "cited_score_breakdown": rec.get("breakdown", []),
+                "warnings": [],
+                "confidence": 0.85,
+            }
+        )
 
 
 class OpenAIProvider(AIProvider):
@@ -138,6 +152,7 @@ class OpenAIProvider(AIProvider):
 
     def __init__(self) -> None:
         from openai import AsyncOpenAI
+
         self._client = AsyncOpenAI(api_key=_settings.openai_api_key)
 
     def _default_model(self) -> str:
@@ -167,6 +182,7 @@ class GroqProvider(OpenAIProvider):
 
     def __init__(self) -> None:
         from openai import AsyncOpenAI
+
         self._client = AsyncOpenAI(
             api_key=_settings.groq_api_key,
             base_url="https://api.groq.com/openai/v1",

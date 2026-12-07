@@ -7,8 +7,18 @@ import structlog
 
 # Keys that must never be logged (defense-in-depth alongside dev discipline).
 _SENSITIVE_KEYS = {
-    "password", "password_hash", "token", "access_token", "refresh_token",
-    "authorization", "api_key", "secret", "content", "text", "body", "excerpt",
+    "password",
+    "password_hash",
+    "token",
+    "access_token",
+    "refresh_token",
+    "authorization",
+    "api_key",
+    "secret",
+    "content",
+    "text",
+    "body",
+    "excerpt",
 }
 
 
@@ -29,7 +39,9 @@ def configure_logging(level: str = "INFO") -> None:
             _scrub,
             structlog.processors.JSONRenderer(),
         ],
-        wrapper_class=structlog.make_filtering_bound_logger(getattr(logging, level.upper(), logging.INFO)),
+        wrapper_class=structlog.make_filtering_bound_logger(
+            getattr(logging, level.upper(), logging.INFO)
+        ),
         logger_factory=structlog.PrintLoggerFactory(),
         cache_logger_on_first_use=True,
     )

@@ -11,12 +11,26 @@ from starlette.responses import JSONResponse
 from app import __version__
 from app.api.v1 import (
     ai_observability as obs_r,
+)
+from app.api.v1 import (
     approvals as ap_r,
+)
+from app.api.v1 import (
     auth as auth_router,
+)
+from app.api.v1 import (
     documents as docs_r,
+)
+from app.api.v1 import (
     purchase_orders as po_r,
+)
+from app.api.v1 import (
     purchase_requests as pr_r,
+)
+from app.api.v1 import (
     suppliers as sup_r,
+)
+from app.api.v1 import (
     workflows as wf_r,
 )
 from app.core.config import get_settings
@@ -24,7 +38,6 @@ from app.core.errors import app_error_handler
 from app.core.exceptions import AppError
 from app.core.health import router as health_router
 from app.core.logging import configure_logging, get_logger
-
 
 settings = get_settings()
 configure_logging(settings.log_level)

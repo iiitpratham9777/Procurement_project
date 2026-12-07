@@ -39,8 +39,11 @@ async def pending(
         )
     )
     return [
-        {"id": str(a.id), "purchase_request_id": str(a.purchase_request_id),
-         "workflow_run_id": str(a.workflow_run_id) if a.workflow_run_id else None}
+        {
+            "id": str(a.id),
+            "purchase_request_id": str(a.purchase_request_id),
+            "workflow_run_id": str(a.workflow_run_id) if a.workflow_run_id else None,
+        }
         for a in res.scalars().all()
     ]
 
@@ -53,10 +56,12 @@ async def decide(
     db: AsyncSession = Depends(get_scoped_db),
 ):
     res = await db.execute(
-        select(Approval).where(
+        select(Approval)
+        .where(
             Approval.organization_id == ctx.organization_id,
             Approval.id == approval_id,
-        ).with_for_update()
+        )
+        .with_for_update()
     )
     ap = res.scalar_one_or_none()
     if not ap:
@@ -100,7 +105,9 @@ async def decide(
         await db.flush()
         if body.decision == ApprovalDecision.APPROVED:
             runner = WorkflowRunner(db, ctx)
-            run.status = __import__("app.db.base", fromlist=["WorkflowStatus"]).WorkflowStatus.RUNNING
+            run.status = __import__(
+                "app.db.base", fromlist=["WorkflowStatus"]
+            ).WorkflowStatus.RUNNING
             await db.flush()
             await runner._run_to_pause(run)
 

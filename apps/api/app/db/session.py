@@ -34,7 +34,7 @@ def set_session_tenant(session: AsyncSession, organization_id: str) -> None:
     """
 
     @event.listens_for(session.sync_session, "after_begin")
-    def _set_guc(sync_session, transaction, connection):  # noqa: ANN001, ARG001
+    def _set_guc(sync_session, transaction, connection):
         connection.execute(
             text("SELECT set_config('app.current_org_id', :org, true)"),
             {"org": organization_id},

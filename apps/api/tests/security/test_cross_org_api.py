@@ -35,10 +35,20 @@ async def data(engine):
         b = Organization(id=uuid.uuid4(), name="B", slug=f"b-{uuid.uuid4().hex[:6]}")
         s.add_all([a, b])
         await s.flush()
-        ua = User(organization_id=a.id, email=f"ua-{uuid.uuid4().hex[:6]}@x.com",
-                  full_name="UA", password_hash=hash_password("pw123456"), role=Role.PROCUREMENT_MANAGER)
-        ub = User(organization_id=b.id, email=f"ub-{uuid.uuid4().hex[:6]}@x.com",
-                  full_name="UB", password_hash=hash_password("pw123456"), role=Role.PROCUREMENT_MANAGER)
+        ua = User(
+            organization_id=a.id,
+            email=f"ua-{uuid.uuid4().hex[:6]}@x.com",
+            full_name="UA",
+            password_hash=hash_password("pw123456"),
+            role=Role.PROCUREMENT_MANAGER,
+        )
+        ub = User(
+            organization_id=b.id,
+            email=f"ub-{uuid.uuid4().hex[:6]}@x.com",
+            full_name="UB",
+            password_hash=hash_password("pw123456"),
+            role=Role.PROCUREMENT_MANAGER,
+        )
         s.add_all([ua, ub])
         await s.flush()
         sb = Supplier(organization_id=b.id, name="Secret B Supplier", rating=Decimal("4.5"))
@@ -70,7 +80,8 @@ async def test_cross_org_supplier_access_denied(data):
 async def test_pr_list_is_org_scoped(data):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://t") as client:
-        r = await client.get("/api/v1/purchase-requests",
-                             headers={"Authorization": f"Bearer {data['token_a']}"})
+        r = await client.get(
+            "/api/v1/purchase-requests", headers={"Authorization": f"Bearer {data['token_a']}"}
+        )
         assert r.status_code == 200
         assert all(p["organization_id"] != str(data["supplier_b_id"]) for p in r.json())

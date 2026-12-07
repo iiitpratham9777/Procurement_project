@@ -22,17 +22,24 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)):
     user = res.scalars().first()
     if not user or not verify_password(body.password, user.password_hash):
         raise Unauthorized("Invalid credentials")
-    token = create_access_token(user_id=user.id, organization_id=user.organization_id, role=user.role.value)
+    token = create_access_token(
+        user_id=user.id, organization_id=user.organization_id, role=user.role.value
+    )
     return TokenResponse(access_token=token)
 
 
 @router.get("/me", response_model=MeResponse)
 async def me(ctx: TenantContext = Depends(get_tenant_context), db: AsyncSession = Depends(get_db)):
-    res = await db.execute(select(User).where(User.id == ctx.user_id, User.organization_id == ctx.organization_id))
+    res = await db.execute(
+        select(User).where(User.id == ctx.user_id, User.organization_id == ctx.organization_id)
+    )
     user = res.scalar_one_or_none()
     if not user:
         raise Unauthorized()
     return MeResponse(
-        id=user.id, email=user.email, full_name=user.full_name,
-        role=user.role, organization_id=user.organization_id,
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        role=user.role,
+        organization_id=user.organization_id,
     )

@@ -17,7 +17,9 @@ class Weights(BaseModel):
     performance: Decimal = Field(default=Decimal("0.15"), ge=0, le=1)
 
     def total(self) -> Decimal:
-        return self.price + self.delivery + self.availability + self.payment_terms + self.performance
+        return (
+            self.price + self.delivery + self.availability + self.payment_terms + self.performance
+        )
 
 
 @dataclass
@@ -61,7 +63,7 @@ def score_suppliers(cands: list[SupplierCandidate], weights: Weights) -> list[Sc
     if abs(weights.total() - Decimal("1")) > Decimal("0.001"):
         raise ValueError(f"Weights must sum to 1, got {weights.total()}")
 
-    price_scores = _min_max([c.grand_total for c in cands], invert=True)     # cheaper = higher
+    price_scores = _min_max([c.grand_total for c in cands], invert=True)  # cheaper = higher
     delivery_scores = _min_max([Decimal(c.delivery_days) for c in cands], invert=True)
     avail_scores = [c.availability_pct for c in cands]
     payment_scores = _min_max([Decimal(c.payment_terms_days) for c in cands], invert=True)
@@ -76,10 +78,15 @@ def score_suppliers(cands: list[SupplierCandidate], weights: Weights) -> list[Sc
             + payment_scores[i] * weights.payment_terms
             + perf_scores[i] * weights.performance
         ).quantize(Q, rounding=ROUND_HALF_UP)
-        out.append(ScoreBreakdown(
-            supplier_id=c.supplier_id,
-            price_score=price_scores[i], delivery_score=delivery_scores[i],
-            availability_score=avail_scores[i], payment_score=payment_scores[i],
-            performance_score=perf_scores[i], weighted=weighted,
-        ))
+        out.append(
+            ScoreBreakdown(
+                supplier_id=c.supplier_id,
+                price_score=price_scores[i],
+                delivery_score=delivery_scores[i],
+                availability_score=avail_scores[i],
+                payment_score=payment_scores[i],
+                performance_score=perf_scores[i],
+                weighted=weighted,
+            )
+        )
     return out

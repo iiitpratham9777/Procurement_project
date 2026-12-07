@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from app.agents.base import BaseAgent
 from app.agents.ai_provider import AIProvider, AIResult
+from app.agents.base import BaseAgent
 from app.schemas.extraction import QuotationExtraction
 
 SYSTEM = """You are a document extraction agent for procurement.

@@ -26,6 +26,7 @@ def test_employee_cannot_approve_purchase_request():
     """Authorization: only APPROVER role has Permission.APPROVAL_DECIDE."""
     from app.db.base import Role
     from app.security.rbac import Permission, has_permission
+
     assert not has_permission(Role.EMPLOYEE, Permission.APPROVAL_DECIDE)
     assert has_permission(Role.APPROVER, Permission.APPROVAL_DECIDE)
 
@@ -35,5 +36,11 @@ def test_ai_cannot_finalize_purchase_order():
     so AI cannot pass RBAC regardless of tool permissions."""
     from app.db.base import Role
     from app.security.rbac import Permission, has_permission
-    for role in [Role.EMPLOYEE, Role.PROCUREMENT_MANAGER, Role.ORGANIZATION_ADMIN, Role.SUPER_ADMIN]:
+
+    for role in [
+        Role.EMPLOYEE,
+        Role.PROCUREMENT_MANAGER,
+        Role.ORGANIZATION_ADMIN,
+        Role.SUPER_ADMIN,
+    ]:
         assert not has_permission(role, Permission.PO_FINALIZE)
